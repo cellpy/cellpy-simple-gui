@@ -319,7 +319,7 @@ requires-dist = [
 provides-extras = ["build", "desktop", "dev", "e2e", "export", "mcp"]
 
 [package.metadata.requires-dev]
-dev = [{ name = "issue-flow", specifier = ">=0.5.6.post2" }]
+dev = [{ name = "issue-flow", specifier = ">=0.8.0" }]
 
 [[package]]
 name = "cellpycore"
@@ -918,7 +918,7 @@ wheels = [
 
 [[package]]
 name = "issue-flow"
-version = "0.5.6.post2"
+version = "0.8.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "jinja2" },
@@ -927,9 +927,9 @@ dependencies = [
     { name = "tomlkit" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/74/ac/e59f56b5350ec1321a641a28a09c2f731766a9329f3c823e694fad275c5e/issue_flow-0.5.6.post2.tar.gz", hash = "sha256:a9e9be061eab13b521f95a8ad325f60c6b35cf5f8e3a0fc4b61e160c42d67179", size = 319962, upload-time = "2026-09-20T10:33:34.355Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/00/23/4bc4a5ee2897ca6710d6871f66c72c6379ee431874223e88f6e50d4192e6/issue_flow-0.8.0.tar.gz", hash = "sha256:4691b04f3c9abc28ee9400935ec0df0460fe6776c7b354a51c96f5e75a44c30d", size = 301804, upload-time = "2026-11-15T10:30:43.996Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/50/86/a726f40be5153a6dd58d837116015fc4b19f62fabf6d656db8e6770c6e33/issue_flow-0.5.6.post2-py3-none-any.whl", hash = "sha256:db765c562b102e8443cbe36ed7c3972b1637384983cc580b3f6fabb11bc26c72", size = 392917, upload-time = "2026-09-20T10:33:32.84Z" },
+    { url = "https://files.pythonhosted.org/packages/bc/be/111ab8d722a9d1de90a86f0cb239a646f3432bf62aa5056724b932d7616e/issue_flow-0.8.0-py3-none-any.whl", hash = "sha256:3b6fb107518c2d8192db7087a4ee656dfe3d79533c8b048391e0ff91d006f823", size = 350439, upload-time = "2026-11-15T10:30:42.278Z" },
 ]
 
 [[package]]
