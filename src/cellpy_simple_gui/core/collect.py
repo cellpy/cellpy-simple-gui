@@ -20,7 +20,7 @@ from contextlib import contextmanager
 
 import plotly.io as pio
 from cellpy.collect import collect_cycles, collect_ica, collect_summaries, from_cells
-from cellpy.collect.options import CurveOptions, IcaOptions
+from cellpy.collect.options import CurveOptions
 
 from . import plot_cache
 from .library import PALETTE, CellRecord
@@ -655,6 +655,20 @@ def _ica_cycle_modes(records: list[CellRecord]) -> Iterator[None]:
             cell.cycle_mode = previous
 
 
+def _ica_overrides(cycles: tuple[int, ...], voltage_resolution: float | None) -> dict:
+    """Keyword overrides for ``collect_ica`` / ``collect_dva``.
+
+    cellpy's collect-only ``cellpy.collect.IcaOptions`` is deprecated (removal
+    in cellpy 2.5). Passing ``cycles`` and ``voltage_resolution`` as overrides
+    gives the same recipe (cellpy's default with the resolution replaced) on
+    every cellpy from this package's floor on, without the warning.
+    """
+    overrides: dict = {"cycles": cycles}
+    if voltage_resolution is not None:
+        overrides["voltage_resolution"] = voltage_resolution
+    return overrides
+
+
 def ica_collection(
     records: list[CellRecord],
     *,
@@ -669,9 +683,8 @@ def ica_collection(
     the chart. No app-side half-cycle filter on the collect step.
     """
     def build():
-        opts = IcaOptions(cycles=cycles, voltage_resolution=voltage_resolution)
         with _ica_cycle_modes(records):
-            return collect_ica(_batch(records), options=opts)
+            return collect_ica(_batch(records), **_ica_overrides(cycles, voltage_resolution))
 
     return plot_cache.cached_collect(
         "ica_collection",
@@ -699,9 +712,8 @@ def dva_collection(
     from cellpy.collect import collect_dva
 
     def build():
-        opts = IcaOptions(cycles=cycles, voltage_resolution=voltage_resolution)
         with _ica_cycle_modes(records):
-            return collect_dva(_batch(records), options=opts)
+            return collect_dva(_batch(records), **_ica_overrides(cycles, voltage_resolution))
 
     return plot_cache.cached_collect(
         "dva_collection",
