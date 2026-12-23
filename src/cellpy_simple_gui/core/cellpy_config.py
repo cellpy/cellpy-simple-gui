@@ -84,6 +84,10 @@ def pin_project_config(project_dir: str | Path) -> Path:
     just what differs from today's defaults — so the project keeps reproducing
     the same numbers even if cellpy's defaults move later.
 
+    A setting that has no value is left out, because TOML has no null. From
+    cellpy 2.4 that includes ``reader.cycle_mode``, which by default follows the
+    instrument. It is pinned only when the user has set it.
+
     Returns the written path. Overwrites any existing project config.
     """
     from cellpy import config

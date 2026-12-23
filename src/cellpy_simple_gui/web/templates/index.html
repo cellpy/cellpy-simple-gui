@@ -916,6 +916,11 @@
                   <option value="absolute">absolute</option>
                 </select></div>
             </div>
+            <p class="hint" x-show="ingest.nominal_capacity && !ingest.nom_cap_specifics" x-cloak>
+              Choose Specifics to say which unit the nominal capacity is in. With
+              “default”, cellpy 2.4 reads it as mAh for Neware, PEC and Maccor
+              files and as mAh/g for the others.
+            </p>
             <div class="field">
               <label>Cycle mode</label>
               <select x-model="ingest.cycle_mode">
