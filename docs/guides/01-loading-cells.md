@@ -61,9 +61,9 @@ cellpy parses it. Wherever an argument is a physical quantity, try the string.
 `nom_cap_specifics` and `cycle_mode` depend on the instrument. Neware, PEC and
 Maccor files are taken to be full cells with a nominal capacity in mAh; the
 other loaders assume a half-cell and mAh/g, as every loader did before 2.4. Here
-that would make `"372 mAh/g"` an error, and a plain `372` a C-rate that is
-wrong by a factor of about 2000 with no error at all. Passing both arguments
-gives the same answer on every version.
+a plain `nominal_capacity=372` would then give C-rates that are wrong by a
+factor of about 2000, with no error at all. Passing both arguments gives the
+same answer on every version.
 
 **`mass` is not cosmetic.** Every `*_gravimetric` column in the summary is
 computed against it — and if you omit it, the columns are still there:
