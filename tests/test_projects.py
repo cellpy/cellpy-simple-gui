@@ -635,6 +635,27 @@ def test_pin_project_config_round_trips(tmp_path):
         cfg = config.get_config()
         assert cfg.units.mass == pinned_mass
         assert cfg.reader.cycle_mode == pinned_mode
+        assert config.sources()["units.mass"] == "project_file"
+        # cellpy 2.4 leaves cycle_mode unset by default, and TOML has no null.
+        if pinned_mode is not None:
+            assert config.sources()["reader.cycle_mode"] == "project_file"
+    finally:
+        cellpy_config.deactivate_project_config()
+
+
+def test_pin_project_config_keeps_a_chosen_cycle_mode(tmp_path):
+    """A cycle mode the user has set is pinned, on every cellpy version."""
+    from cellpy import config
+    from cellpy_simple_gui.core import cellpy_config
+
+    pdir = tmp_path / "StudyC"
+    (pdir / "data").mkdir(parents=True)
+    try:
+        with config.override(reader={"cycle_mode": "cathode"}):
+            cellpy_config.pin_project_config(pdir)
+        cellpy_config.deactivate_project_config()
+        cellpy_config.activate_project_config(pdir)
+        assert config.get_config().reader.cycle_mode == "cathode"
         assert config.sources()["reader.cycle_mode"] == "project_file"
     finally:
         cellpy_config.deactivate_project_config()

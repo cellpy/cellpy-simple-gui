@@ -54,6 +54,7 @@ from typing import Any
 # pydantic error naming neither the import nor the fix.
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
+from mcp.server.mcpserver.exceptions import ToolError
 
 server = MCPServer(
     name="cellpy",
@@ -80,8 +81,12 @@ ROOT = Path(os.environ.get("CELLPY_MCP_ROOT", Path.home() / "cellpy_mcp")).expan
 MAX_PREVIEW_ROWS = 20
 
 
-class Refused(ValueError):
-    """The request is not allowed. The message is meant for the model to read."""
+class Refused(ToolError):
+    """The request is not allowed. The message is meant for the model to read.
+
+    A ``ToolError`` because mcp 2.1 and later forward only that message to the
+    client. Any other exception reaches it as a bare "Error executing tool …".
+    """
 
 
 # --------------------------------------------------------------------------- #
@@ -509,8 +514,13 @@ API_ROOTS = ("cellpy", "cellpycore")
 #: Modules `search_api` indexes. Walking a package imports every submodule it
 #: finds — including optional loaders whose third-party dependencies are not
 #: installed — so the list is written down instead of discovered.
+#: A module the installed cellpy lacks is skipped, so old and new homes are both
+#: listed: ``cellpy.batch`` replaced ``cellpy.utils.batch`` (removed in 2.4) and
+#: ``cellpy.ica`` replaces ``cellpy.utils.ica`` (removed in 2.5).
 API_MODULES = (
     "cellpy",
+    "cellpy.batch",
+    "cellpy.ica",
     "cellpy.collect",
     "cellpy.config",
     "cellpy.plotting",

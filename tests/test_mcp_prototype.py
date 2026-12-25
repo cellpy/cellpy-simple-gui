@@ -272,6 +272,16 @@ def test_describe_api_renders_a_method_the_way_you_would_call_it(prototype):
     assert not any(p["name"] in ("self", "cls") for p in drive(prototype, steps)["parameters"])
 
 
+def test_search_api_finds_the_batch_calls(prototype):
+    """cellpy 2.4 removed ``cellpy.utils.batch``; ``cellpy.batch`` replaces it."""
+
+    async def steps(call):
+        return await call("search_api", query="batch", limit=50)
+
+    paths = [match["path"] for match in drive(prototype, steps)["matches"]]
+    assert any(path.startswith("cellpy.batch") for path in paths), paths
+
+
 def test_describe_api_will_not_import_outside_cellpy(prototype):
     """Resolving a dotted path is importing it, and the caller is a model.
 

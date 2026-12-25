@@ -731,6 +731,8 @@ cell = cellpy.get(
     mass="0.47 mg",              # unit strings are accepted, and are clearer
     area="1.77 cm**2",
     nominal_capacity="372 mAh/g",
+    nom_cap_specifics="gravimetric",  # what the nominal capacity is per
+    cycle_mode="anode",               # a half-cell
 )
 print(path.name, "·", len(cell.get_cycle_numbers()), "cycles ·", round(cell.mass, 3), "mg")
 ```
@@ -739,10 +741,18 @@ print(path.name, "·", len(cell.get_cycle_numbers()), "cycles ·", round(cell.ma
 neware_uio.csv · 4 cycles · 0.47 mg
 ```
 
-Two things about that call are worth internalising.
+Three things about that call are worth internalising.
 
 **Units can be strings.** `mass="0.47 mg"` beats `mass=0.47` plus a comment, and
 cellpy parses it. Wherever an argument is a physical quantity, try the string.
+
+**Say what kind of cell it is.** From cellpy 2.4 the defaults for
+`nom_cap_specifics` and `cycle_mode` depend on the instrument. Neware, PEC and
+Maccor files are taken to be full cells with a nominal capacity in mAh; the
+other loaders assume a half-cell and mAh/g, as every loader did before 2.4. Here
+a plain `nominal_capacity=372` would then give C-rates that are wrong by a
+factor of about 2000, with no error at all. Passing both arguments gives the
+same answer on every version.
 
 **`mass` is not cosmetic.** Every `*_gravimetric` column in the summary is
 computed against it — and if you omit it, the columns are still there:
@@ -759,7 +769,7 @@ print("with the real mass:      ", round(
 ```text
 mass: 1.0
 first discharge, per gram: 5086.3
-with the real mass:       2390.1
+with the real mass:       10821.9
 ```
 
 Nothing failed. The mass silently defaulted to 1.0 mg, and you get a chart with
