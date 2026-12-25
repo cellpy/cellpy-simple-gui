@@ -1699,6 +1699,27 @@ def _even_positions(n: int) -> list[float]:
     return [0.5] if n == 1 else [i / (n - 1) for i in range(n)]
 
 
+def _has_color_bar(tr) -> bool:
+    return bool(getattr(getattr(tr, "marker", None), "showscale", None))
+
+
+def _match_color_bar(tr, color_of: dict[int, str]) -> None:
+    """Make a cycle colour bar show the colour each cycle was drawn in.
+
+    Series are spaced by rank while the bar is linear in cycle number, so every
+    cycle becomes a stop on the bar at its own number.
+    """
+    first, last = min(color_of), max(color_of)
+    tr.marker.update(
+        cmin=first,
+        cmax=last,
+        colorscale=[
+            [(cycle - first) / (last - first), color]
+            for cycle, color in sorted(color_of.items())
+        ],
+    )
+
+
 def _apply_gradient(
     fig,
     color_scheme: str,
@@ -1736,6 +1757,9 @@ def _apply_gradient(
             for tr in traces:
                 _paint(tr, color)
 
+    # Many cycles get a colour bar instead of a legend; its trace is no series.
+    bars = [tr for _, tr in loose if _has_color_bar(tr)]
+    loose = [(key, tr) for key, tr in loose if not _has_color_bar(tr)]
     if loose:
         cycles = [_CYCLE_SERIES.match(key) for key, _ in loose]
         if all(cycles):
@@ -1751,6 +1775,9 @@ def _apply_gradient(
         color_of = dict(zip(steps, colors, strict=True))
         for key, (_, tr) in zip(keys, loose, strict=True):
             _paint(tr, color_of[key])
+        if all(cycles) and len(steps) > 1:
+            for bar in bars:
+                _match_color_bar(bar, color_of)
 
     if any(getattr(tr, "coloraxis", None) for tr in fig.data):
         fig.update_layout(coloraxis_colorscale=_GRADIENTS[color_scheme][0])

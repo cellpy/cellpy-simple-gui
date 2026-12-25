@@ -2490,6 +2490,25 @@ def test_gradient_follows_cycle_number_in_per_cell_panels(loaded_library):
     }
 
 
+def test_gradient_colour_bar_matches_the_curves(loaded_library):
+    """Past 8 cycles cellpy draws a colour bar; it must agree with the lines."""
+    cycles = [1, 2, 3, 4, 5, 6, 7, 8, 9, 50]
+    fig = json.loads(
+        plotting.cycles_figure(
+            loaded_library.selected(),
+            CyclesPlotSpec(cycles=cycles, layout="per_cell", color_scheme="plasma"),
+        )
+    )
+    (bar,) = [t["marker"] for t in fig["data"] if t.get("marker", {}).get("showscale")]
+    assert (bar["cmin"], bar["cmax"]) == (1, 50)
+    on_bar = {round(1 + stop * 49): color for stop, color in bar["colorscale"]}
+    drawn = {int(t["name"]): t["line"]["color"] for t in fig["data"] if t.get("name")}
+    assert on_bar == drawn
+    assert list(drawn.values()) == collect._gradient_colors(
+        "plasma", collect._even_positions(len(cycles))
+    )
+
+
 def test_gradient_colours_the_film_heatmap(loaded_library):
     def colorscale(scheme: str):
         fig = json.loads(
