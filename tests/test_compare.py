@@ -577,3 +577,9 @@ def test_api_cycles_tab_guards_only_all_missing(client):
         "None of the 2 selected cells has cycles 500–501."
     )
     assert len(_warnings(fig)) == 2
+
+
+def test_overlay_gradient_runs_through_the_curves(picks):
+    fig = json.loads(plotting.compare_figure(picks, _spec(picks, color_scheme="viridis")))
+    colors = [t["line"]["color"] for t in fig["data"]]
+    assert colors == collect._gradient_colors("viridis", [0, 0.5, 1])

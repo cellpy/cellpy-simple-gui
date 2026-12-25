@@ -1,3 +1,17 @@
+{# The Colors menu, shared by the Summary, Cycles and Cell panes. #}
+{% set color_options %}
+  <option value="cellpy">cellpy default</option>
+  <optgroup label="Categorical">
+    <option value="safe">Safe</option>
+    <option value="muted">Muted</option>
+  </optgroup>
+  <optgroup label="Gradient">
+    <option value="viridis">Viridis</option>
+    <option value="plasma">Plasma</option>
+    <option value="cividis">Cividis</option>
+    <option value="blues">Blues</option>
+  </optgroup>
+{% endset %}
 <!doctype html>
 <html lang="en" x-data="app()" x-init="init()" :data-theme="theme">
 <head>
@@ -277,16 +291,14 @@
           <div class="ctl">
             <label>Colors</label>
             <select x-model="colorScheme" @change="onAppearanceChange()">
-              <option value="cellpy">cellpy default</option>
-              <option value="safe">Safe</option>
-              <option value="muted">Muted</option>
+              {{ color_options }}
             </select>
           </div>
-          <label class="chk" title="Cells in one group share its hue. Turn off to paint every cell in the group the same colour.">
+          <label class="chk" title="Cells in one group share its hue, or neighbouring steps of a gradient. Turn off to paint every cell in the group the same colour.">
             <input type="checkbox" x-model="groupShade" @change="onAppearanceChange()" /> Shade within group
           </label>
           <div class="ctl shade-spread" x-show="groupShade" x-cloak
-               title="How far lightness may move from the group colour. Lower keeps neighbouring groups from looking alike. The ends also stay inside a range that remains visible for the current figure theme.">
+               title="How far cells may move from the group colour. Lower keeps neighbouring groups from looking alike. The ends also stay inside a range that remains visible for the current figure theme.">
             <label>Shade spread <span x-text="shadeSpread + '%'"></span></label>
             <input type="range" min="0" max="100" step="5" x-model.number="shadeSpread"
                    @change="onAppearanceChange()" aria-label="Shade spread" />
@@ -368,16 +380,14 @@
           <div class="ctl">
             <label>Colors</label>
             <select x-model="colorScheme" @change="onAppearanceChange()">
-              <option value="cellpy">cellpy default</option>
-              <option value="safe">Safe</option>
-              <option value="muted">Muted</option>
+              {{ color_options }}
             </select>
           </div>
-          <label class="chk" title="Cells in one group share its hue. Turn off to paint every cell in the group the same colour. Used by the per-cycle layout.">
+          <label class="chk" title="Cells in one group share its hue, or neighbouring steps of a gradient. Turn off to paint every cell in the group the same colour. Used by the per-cycle layout.">
             <input type="checkbox" x-model="groupShade" @change="onAppearanceChange()" /> Shade within group
           </label>
           <div class="ctl shade-spread" x-show="groupShade" x-cloak
-               title="How far lightness may move from the group colour. Lower keeps neighbouring groups from looking alike. The ends also stay inside a range that remains visible for the current figure theme.">
+               title="How far cells may move from the group colour. Lower keeps neighbouring groups from looking alike. The ends also stay inside a range that remains visible for the current figure theme.">
             <label>Shade spread <span x-text="shadeSpread + '%'"></span></label>
             <input type="range" min="0" max="100" step="5" x-model.number="shadeSpread"
                    @change="onAppearanceChange()" aria-label="Shade spread" />
@@ -514,9 +524,7 @@
           <div class="ctl">
             <label>Colors</label>
             <select x-model="colorScheme" @change="onAppearanceChange()">
-              <option value="cellpy">cellpy default</option>
-              <option value="safe">Safe</option>
-              <option value="muted">Muted</option>
+              {{ color_options }}
             </select>
           </div>
           <div class="spacer"></div>
