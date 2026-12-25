@@ -28,7 +28,8 @@ light/dark shell hook.
   per cell (1). Each scale is clipped per figure theme so no line fades into
   the background; film heatmaps use the whole scale. The colour
   bar cellpy draws past 8 cycles gets one stop per cycle, so it agrees with
-  the rank-spaced lines. Unlike the categorical
+  the rank-spaced lines. With a categorical scheme the bar is cut into equal
+  bands, one per cycle. Compare overlays drop it: each curve is in the legend. Unlike the categorical
   schemes, colours depend on how many cells are plotted, and they never match
   the sidebar swatches.
 - **Defaults:** figure theme `match` (resolves from app shell) + color scheme `cellpy`.

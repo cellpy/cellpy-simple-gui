@@ -583,3 +583,12 @@ def test_overlay_gradient_runs_through_the_curves(picks):
     fig = json.loads(plotting.compare_figure(picks, _spec(picks, color_scheme="viridis")))
     colors = [t["line"]["color"] for t in fig["data"]]
     assert colors == collect._gradient_colors("viridis", [0, 0.5, 1])
+
+
+def test_overlay_of_many_cycles_has_no_colour_bar(picks):
+    """Every curve has a legend entry; cellpy's cycle colour bar is not one."""
+    (rec, _), _ = picks
+    many = [(rec, list(range(1, 11)))]
+    fig = json.loads(plotting.compare_figure(many, _spec(many)))
+    assert len(fig["data"]) == 10
+    assert not any(t.get("marker", {}).get("showscale") for t in fig["data"])
