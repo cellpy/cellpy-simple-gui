@@ -17,6 +17,20 @@ light/dark shell hook.
 - **Color schemes:** `cellpy` (leave upstream colors), `safe` (`library.PALETTE`),
   `muted` (lower-saturation qualitative). Applied post-plot in `_apply_colorway`.
   Spread/fill traces get `rgba(..., ~0.28)` fillcolor (not solid hex + opacity).
+- **Gradient schemes (#176):** `viridis`, `plasma`, `cividis`, `blues`
+  (`collect._GRADIENTS`, Plotly sequential scales). They share the
+  `color_scheme` field and the same Colors menu, so switching is one choice.
+  Series are spaced evenly by *rank*, not by value: cycles 1, 2, 3, 100 stay
+  four distinct colours. Rank means group order then cell for per-cell traces,
+  cycle number for `per_cell` facets, order of appearance otherwise
+  (compare overlay, group averages, raw). **Shade spread** blends between one
+  colour per group (0, also with **Shade within group** off) and an even step
+  per cell (1). Each scale is clipped per figure theme so no line fades into
+  the background; film heatmaps use the whole scale. The colour
+  bar cellpy draws past 8 cycles gets one stop per cycle, so it agrees with
+  the rank-spaced lines. Unlike the categorical
+  schemes, colours depend on how many cells are plotted, and they never match
+  the sidebar swatches.
 - **Defaults:** figure theme `match` (resolves from app shell) + color scheme `cellpy`.
   Chart card chrome follows shell tokens (`--panel` / `--line`), not figure theme.
 - **Persistence:** `localStorage` keys `csg-figure-theme`, `csg-color-scheme`.

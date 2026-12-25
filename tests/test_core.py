@@ -2402,3 +2402,140 @@ def test_meta_edit_falls_back_without_refresh_after(example_cell, monkeypatch):
     )
     cellpy_adapter.apply_physical_meta(example_cell, mass=2.5)
     assert calls["full"] == 1
+
+
+# --------------------------------------------------------------------------- #
+# Gradient colour schemes (#176)
+# --------------------------------------------------------------------------- #
+
+GRADIENTS = list(collect._GRADIENTS)
+
+
+def _contrast(color: str, background: str) -> float:
+    """WCAG contrast ratio between two colours."""
+
+    def luminance(value: str) -> float:
+        channels = [v / 255 for v in collect._parse_color(value)]
+        linear = [
+            c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels
+        ]
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+    dark, light = sorted((luminance(color), luminance(background)))
+    return (light + 0.05) / (dark + 0.05)
+
+
+def _summary_colors(lib, **spec) -> dict[str, str]:
+    spec = {"plot_type": "charge_capacity", **spec}
+    return _line_colors(
+        json.loads(plotting.summary_figure(lib.selected(), SummaryPlotSpec(**spec)))
+    )
+
+
+def test_color_scheme_names_match_the_schemes_that_exist():
+    """The API accepts exactly the schemes the figure code knows, no silent no-ops."""
+    from typing import get_args
+
+    from cellpy_simple_gui.core.models import ColorScheme
+
+    assert set(get_args(ColorScheme)) == set(collect.COLOR_SCHEMES) | set(GRADIENTS)
+
+
+@pytest.mark.parametrize("scheme", GRADIENTS)
+@pytest.mark.parametrize(("theme", "background"), [("light", "#ffffff"), ("dark", "#16181b")])
+def test_gradient_stays_visible_on_the_figure_theme(scheme, theme, background):
+    colors = collect._gradient_colors(scheme, collect._even_positions(12), theme=theme)
+    assert len(set(colors)) == 12
+    assert min(_contrast(c, background) for c in colors) >= 1.7
+
+
+@pytest.mark.parametrize("scheme", GRADIENTS)
+def test_summary_gradient_steps_evenly_through_cells_in_group_order(loaded_library, scheme):
+    lib = _three_cells_two_groups(loaded_library)
+    expected = collect._gradient_colors(scheme, [0, 0.5, 1])
+    colors = _summary_colors(lib, color_scheme=scheme)
+    assert [colors[c] for c in ("cellA1", "cellA2", "cellB")] == expected
+    # Which group comes first decides, not the order the cells were added in.
+    lib.update(lib.all()[2].id, group=1)
+    lib.update(lib.all()[0].id, group=2)
+    lib.update(lib.all()[1].id, group=2)
+    colors = _summary_colors(lib, color_scheme=scheme)
+    assert [colors[c] for c in ("cellB", "cellA1", "cellA2")] == expected
+
+
+def test_summary_gradient_without_shades_gives_one_colour_per_group(loaded_library):
+    lib = _three_cells_two_groups(loaded_library)
+    first, last = collect._gradient_colors("viridis", [0, 1])
+    for off in ({"group_shade": False}, {"shade_spread": 0}):
+        colors = _summary_colors(lib, color_scheme="viridis", **off)
+        assert colors == {"cellA1": first, "cellA2": first, "cellB": last}
+
+
+def test_gradient_follows_cycle_number_in_per_cell_panels(loaded_library):
+    """Ranked by cycle, and charge/discharge of one cycle keep one colour."""
+    fig = json.loads(
+        plotting.cycles_figure(
+            loaded_library.selected(),
+            CyclesPlotSpec(
+                cycles=[10, 1, 2], layout="per_cell", curve_kind="dqdv",
+                direction="both", color_scheme="plasma",
+            ),
+        )
+    )
+    first, middle, last = collect._gradient_colors("plasma", [0, 0.5, 1])
+    assert _line_colors(fig) == {
+        "1, charge": first, "1, discharge": first,
+        "2, charge": middle, "2, discharge": middle,
+        "10, charge": last, "10, discharge": last,
+    }
+
+
+def test_gradient_colour_bar_matches_the_curves(loaded_library):
+    """Past 8 cycles cellpy draws a colour bar; it must agree with the lines."""
+    cycles = [1, 2, 3, 4, 5, 6, 7, 8, 9, 50]
+    fig = json.loads(
+        plotting.cycles_figure(
+            loaded_library.selected(),
+            CyclesPlotSpec(cycles=cycles, layout="per_cell", color_scheme="plasma"),
+        )
+    )
+    (bar,) = [t["marker"] for t in fig["data"] if t.get("marker", {}).get("showscale")]
+    assert (bar["cmin"], bar["cmax"]) == (1, 50)
+    on_bar = {round(1 + stop * 49): color for stop, color in bar["colorscale"]}
+    drawn = {int(t["name"]): t["line"]["color"] for t in fig["data"] if t.get("name")}
+    assert on_bar == drawn
+    assert list(drawn.values()) == collect._gradient_colors(
+        "plasma", collect._even_positions(len(cycles))
+    )
+
+
+def test_gradient_colours_the_film_heatmap(loaded_library):
+    def colorscale(scheme: str):
+        fig = json.loads(
+            plotting.cycles_figure(
+                loaded_library.selected(),
+                CyclesPlotSpec(cycles=[1, 2], layout="film", color_scheme=scheme),
+            )
+        )
+        return [c for _, c in fig["layout"]["coloraxis"]["colorscale"]]
+
+    assert colorscale("blues") == collect.sequential.Blues
+    assert colorscale("safe") == colorscale("cellpy") != collect.sequential.Blues
+
+
+def test_gradient_spread_band_stays_translucent(loaded_library):
+    lib = _three_cells_two_groups(loaded_library)
+    fig = json.loads(
+        plotting.summary_figure(
+            lib.selected(),
+            SummaryPlotSpec(
+                plot_type="charge_capacity", group_average=True, spread=True,
+                color_scheme="cividis",
+            ),
+        )
+    )
+    fills = [t["fillcolor"] for t in fig["data"] if t.get("fill") not in (None, "none")]
+    assert fills and all(f.startswith("rgba(") for f in fills)
+    first, last = collect._gradient_colors("cividis", [0, 1])
+    colors = _line_colors(fig)
+    assert (colors["group 1"], colors["group 2"]) == (first, last)

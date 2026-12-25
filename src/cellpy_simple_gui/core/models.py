@@ -24,8 +24,12 @@ CurveKind = Literal["voltage", "dqdv", "dvdq"]
 IcaDirection = Literal["charge", "discharge", "both"]
 # Resolved figure chrome (UI maps "match app" → light|dark before POST).
 FigureTheme = Literal["light", "dark"]
-# Curated plot colorways; "cellpy" keeps upstream/Plotly defaults.
-ColorScheme = Literal["cellpy", "safe", "muted"]
+# Curated plot colorways; "cellpy" keeps upstream/Plotly defaults. The second
+# row is gradients: series are spaced along a continuous scale (#176).
+ColorScheme = Literal[
+    "cellpy", "safe", "muted",
+    "viridis", "plasma", "cividis", "blues",
+]
 CycleMode = Literal["anode", "cathode", "full_cell"]
 
 # Human-friendly axis labels per capacity mode.

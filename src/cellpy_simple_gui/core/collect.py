@@ -15,12 +15,14 @@ from __future__ import annotations
 import colorsys
 import io
 import logging
+import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 
 import plotly.io as pio
 from cellpy.collect import collect_cycles, collect_ica, collect_summaries, from_cells
 from cellpy.collect.options import CurveOptions
+from plotly.colors import sample_colorscale, sequential
 
 from . import plot_cache
 from .library import PALETTE, CellRecord
@@ -35,6 +37,16 @@ COLOR_SCHEMES: dict[str, list[str] | None] = {
         "#6B7C93", "#C48A5A", "#6A9A6E", "#B86B6B", "#6E9A96",
         "#C4B05A", "#9A7A9E", "#C48A92", "#8A7460", "#9A9690",
     ],
+}
+
+# Gradient schemes (#176): name → Plotly sequential scale, plus the part of the
+# scale to use per figure theme. The clipped end is the one that would vanish
+# against that theme's background (yellow on white, navy on near-black).
+_GRADIENTS: dict[str, tuple[list[str], dict[str, tuple[float, float]]]] = {
+    "viridis": (sequential.Viridis, {"light": (0.0, 0.85), "dark": (0.25, 1.0)}),
+    "plasma": (sequential.Plasma, {"light": (0.0, 0.8), "dark": (0.25, 1.0)}),
+    "cividis": (sequential.Cividis, {"light": (0.0, 0.8), "dark": (0.25, 1.0)}),
+    "blues": (sequential.Blues, {"light": (0.4, 1.0), "dark": (0.0, 0.75)}),
 }
 
 _THEME_TOKENS: dict[str, dict[str, str]] = {
@@ -1622,6 +1634,10 @@ def _parse_color(color) -> tuple[int, int, int] | None:
     return None
 
 
+# Legend series that stand for a cycle: "3", "3, charge", "3, discharge".
+_CYCLE_SERIES = re.compile(r"(\d+)(?:, (?:dis)?charge)?$")
+
+
 # HLS lightness the generated shades may use. The group's own colour is kept
 # even when it already sits outside the window. Shades may move toward the
 # window, but not further into black on a dark figure or white on a light one.
@@ -1665,6 +1681,106 @@ def _shade_series(
         r, g, b = colorsys.hls_to_rgb(h, lum + delta, sat)
         out.append(f"#{round(r * 255):02x}{round(g * 255):02x}{round(b * 255):02x}")
     return out
+
+
+def _gradient_colors(
+    color_scheme: str, positions: list[float], *, theme: str = "light"
+) -> list[str]:
+    """Hex colours at ``positions`` (0–1) along a gradient's visible part."""
+    scale, windows = _GRADIENTS[color_scheme]
+    lo, hi = windows.get(theme, windows["light"])
+    points = [lo + (hi - lo) * p for p in positions]
+    rgbs = sample_colorscale(scale, points, colortype="tuple")
+    return ["#" + "".join(f"{round(v * 255):02x}" for v in rgb) for rgb in rgbs]
+
+
+def _even_positions(n: int) -> list[float]:
+    """``n`` evenly spaced points on 0–1; a single one sits in the middle."""
+    return [0.5] if n == 1 else [i / (n - 1) for i in range(n)]
+
+
+def _has_color_bar(tr) -> bool:
+    return bool(getattr(getattr(tr, "marker", None), "showscale", None))
+
+
+def _match_color_bar(tr, color_of: dict[int, str]) -> None:
+    """Make a cycle colour bar show the colour each cycle was drawn in.
+
+    Series are spaced by rank while the bar is linear in cycle number, so every
+    cycle becomes a stop on the bar at its own number.
+    """
+    first, last = min(color_of), max(color_of)
+    tr.marker.update(
+        cmin=first,
+        cmax=last,
+        colorscale=[
+            [(cycle - first) / (last - first), color]
+            for cycle, color in sorted(color_of.items())
+        ],
+    )
+
+
+def _apply_gradient(
+    fig,
+    color_scheme: str,
+    *,
+    grouped: dict[int, dict[str, list]],
+    loose: list[tuple[str, object]],
+    shade_spread: float,
+    figure_theme: str,
+) -> None:
+    """Colour series evenly along a gradient instead of by hue (#176).
+
+    Cells that belong to a group are ordered by group, so members sit next to
+    each other on the scale. ``shade_spread`` moves them between one colour per
+    group (``0``) and an even step per cell (``1``). Everything else is spaced
+    by cycle number when the series are cycles, else by order of appearance.
+    Film heatmaps use the whole scale.
+    """
+    groups = sorted(grouped)
+    group_positions = _even_positions(len(groups)) if groups else []
+    cells = [
+        (group_position, traces)
+        for g, group_position in zip(groups, group_positions, strict=True)
+        for traces in grouped[g].values()
+    ]
+    if cells:
+        spread = min(1.0, max(0.0, shade_spread))
+        positions = [
+            (1 - spread) * group_position + spread * cell_position
+            for (group_position, _), cell_position in zip(
+                cells, _even_positions(len(cells)), strict=True
+            )
+        ]
+        colors = _gradient_colors(color_scheme, positions, theme=figure_theme)
+        for (_, traces), color in zip(cells, colors, strict=True):
+            for tr in traces:
+                _paint(tr, color)
+
+    # Many cycles get a colour bar instead of a legend; its trace is no series.
+    bars = [tr for _, tr in loose if _has_color_bar(tr)]
+    loose = [(key, tr) for key, tr in loose if not _has_color_bar(tr)]
+    if loose:
+        cycles = [_CYCLE_SERIES.match(key) for key, _ in loose]
+        if all(cycles):
+            # Charge and discharge of one cycle share a colour, as in cellpy.
+            keys = [int(m.group(1)) for m in cycles]
+            steps = sorted(set(keys))
+        else:
+            keys = [key for key, _ in loose]
+            steps = list(dict.fromkeys(keys))
+        colors = _gradient_colors(
+            color_scheme, _even_positions(len(steps)), theme=figure_theme
+        )
+        color_of = dict(zip(steps, colors, strict=True))
+        for key, (_, tr) in zip(keys, loose, strict=True):
+            _paint(tr, color_of[key])
+        if all(cycles) and len(steps) > 1:
+            for bar in bars:
+                _match_color_bar(bar, color_of)
+
+    if any(getattr(tr, "coloraxis", None) for tr in fig.data):
+        fig.update_layout(coloraxis_colorscale=_GRADIENTS[color_scheme][0])
 
 
 def _trace_color(tr) -> str | None:
@@ -1712,9 +1828,13 @@ def _apply_colorway(
     is ``0``. The fan is held inside the figure theme's lightness window.
     Traces outside any group cycle the scheme in order of appearance, as
     before; without a scheme they are left to cellpy.
+
+    Gradient schemes (#176) use the same buckets but place them along a
+    continuous scale, see :func:`_apply_gradient`.
     """
     colors = COLOR_SCHEMES.get(color_scheme)
-    if not colors and not cell_groups:
+    gradient = color_scheme in _GRADIENTS
+    if not colors and not gradient and not cell_groups:
         return
 
     def series_of(tr) -> str:
@@ -1744,6 +1864,18 @@ def _apply_colorway(
         else:
             grouped.setdefault(g, {}).setdefault(series_of(tr), []).append(tr)
 
+    spread = shade_spread if group_shade else 0.0
+    if gradient:
+        _apply_gradient(
+            fig,
+            color_scheme,
+            grouped=grouped,
+            loose=loose,
+            shade_spread=spread,
+            figure_theme=figure_theme,
+        )
+        return
+
     for g, members in grouped.items():
         if colors:
             base = colors[(g - 1) % len(colors)]
@@ -1751,7 +1883,6 @@ def _apply_colorway(
             base = next((c for traces in members.values() for tr in traces if (c := _trace_color(tr))), None)
             if base is None:
                 continue
-        spread = shade_spread if group_shade else 0.0
         shades = _shade_series(base, len(members), spread=spread, theme=figure_theme)
         for shade, traces in zip(shades, members.values(), strict=True):
             for tr in traces:
