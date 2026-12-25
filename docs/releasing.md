@@ -132,8 +132,8 @@ that JSON — it confirms you are testing the bytes the index is serving.
 2. Commit, then tag and push:
 
    ```bash
-   git tag v0.2.0
-   git push origin v0.2.0
+   git tag v0.3.0
+   git push origin v0.3.0
    ```
 
 The tag triggers three workflows:
