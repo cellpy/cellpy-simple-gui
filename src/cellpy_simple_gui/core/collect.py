@@ -15,6 +15,7 @@ from __future__ import annotations
 import colorsys
 import io
 import logging
+import math
 import re
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -1571,7 +1572,9 @@ def _overlay_facets(fig, *, height: int | None = None):
     )
 
     traces = []
-    for i, tr in enumerate(fig.data):
+    # The cycle colour bar goes: here every curve has its own colour and entry.
+    curves = [tr for tr in fig.data if not _has_color_bar(tr)]
+    for i, tr in enumerate(curves):
         d = tr.to_plotly_json()
         cell = _trace_cell_label(tr, facet_labels)
         series = str(d.get("name") or "")
@@ -1703,10 +1706,62 @@ def _has_color_bar(tr) -> bool:
     return bool(getattr(getattr(tr, "marker", None), "showscale", None))
 
 
+def _split_series(loose: list[tuple[str, object]]) -> tuple[list, list, list]:
+    """``(keys, traces, color bars)`` of ungrouped traces.
+
+    A key says which traces share a colour. When every series is a cycle the
+    keys are cycle numbers, so charge and discharge of one cycle share a
+    colour, as in cellpy. Many cycles get a colour bar instead of a legend;
+    the trace that carries it is no series.
+    """
+    bars = [tr for _, tr in loose if _has_color_bar(tr)]
+    series = [(key, tr) for key, tr in loose if not _has_color_bar(tr)]
+    keys: list = [key for key, _ in series]
+    cycles = [_CYCLE_SERIES.match(key) for key in keys]
+    if all(cycles):
+        keys = [int(m.group(1)) for m in cycles]
+    return keys, [tr for _, tr in series], bars
+
+
+def _color_steps(keys: list) -> list:
+    """The distinct keys: cycles by number, anything else by appearance."""
+    distinct = list(dict.fromkeys(keys))
+    return sorted(distinct) if all(isinstance(k, int) for k in keys) else distinct
+
+
+#: Most cycle numbers written along a banded colour bar.
+_BAR_TICKS = 10
+
+
+def _band_color_bar(tr, color_of: dict[int, str]) -> None:
+    """Turn a cycle colour bar into equal bands, one per cycle.
+
+    Categorical colours do not blend, so a continuous bar cannot describe
+    them. The bar runs over cycle *rank* and is labelled with cycle numbers.
+    """
+    cycles = sorted(color_of)
+    n = len(cycles)
+    ranks = range(0, n, math.ceil(n / _BAR_TICKS))
+    tr.marker.update(
+        cmin=-0.5,
+        cmax=n - 0.5,
+        colorscale=[
+            [edge / n, color_of[cycle]]
+            for i, cycle in enumerate(cycles)
+            for edge in (i, i + 1)
+        ],
+    )
+    tr.marker.colorbar.update(
+        tickmode="array",
+        tickvals=list(ranks),
+        ticktext=[str(cycles[i]) for i in ranks],
+    )
+
+
 def _match_color_bar(tr, color_of: dict[int, str]) -> None:
     """Make a cycle colour bar show the colour each cycle was drawn in.
 
-    Series are spaced by rank while the bar is linear in cycle number, so every
+    Gradient series are spaced by rank while the bar is linear in cycle number, so every
     cycle becomes a stop on the bar at its own number.
     """
     first, last = min(color_of), max(color_of)
@@ -1757,25 +1812,16 @@ def _apply_gradient(
             for tr in traces:
                 _paint(tr, color)
 
-    # Many cycles get a colour bar instead of a legend; its trace is no series.
-    bars = [tr for _, tr in loose if _has_color_bar(tr)]
-    loose = [(key, tr) for key, tr in loose if not _has_color_bar(tr)]
-    if loose:
-        cycles = [_CYCLE_SERIES.match(key) for key, _ in loose]
-        if all(cycles):
-            # Charge and discharge of one cycle share a colour, as in cellpy.
-            keys = [int(m.group(1)) for m in cycles]
-            steps = sorted(set(keys))
-        else:
-            keys = [key for key, _ in loose]
-            steps = list(dict.fromkeys(keys))
+    keys, traces, bars = _split_series(loose)
+    if keys:
+        steps = _color_steps(keys)
         colors = _gradient_colors(
             color_scheme, _even_positions(len(steps)), theme=figure_theme
         )
         color_of = dict(zip(steps, colors, strict=True))
-        for key, (_, tr) in zip(keys, loose, strict=True):
+        for key, tr in zip(keys, traces, strict=True):
             _paint(tr, color_of[key])
-        if all(cycles) and len(steps) > 1:
+        if isinstance(steps[0], int) and len(steps) > 1:
             for bar in bars:
                 _match_color_bar(bar, color_of)
 
@@ -1890,11 +1936,14 @@ def _apply_colorway(
 
     if not colors:
         return
-    series_index: dict[str, int] = {}
-    for key, tr in loose:
-        if key not in series_index:
-            series_index[key] = len(series_index)
-        _paint(tr, colors[series_index[key] % len(colors)])
+    keys, traces, bars = _split_series(loose)
+    steps = _color_steps(keys)
+    color_of = {key: colors[i % len(colors)] for i, key in enumerate(steps)}
+    for key, tr in zip(keys, traces, strict=True):
+        _paint(tr, color_of[key])
+    if steps and isinstance(steps[0], int):
+        for bar in bars:
+            _band_color_bar(bar, color_of)
 
 
 def _restyle(

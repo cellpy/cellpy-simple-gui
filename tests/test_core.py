@@ -2509,6 +2509,37 @@ def test_gradient_colour_bar_matches_the_curves(loaded_library):
     )
 
 
+@pytest.mark.parametrize("scheme", ["safe", "muted"])
+@pytest.mark.parametrize("cycles", [[*range(1, 10), 50], list(range(1, 26))])
+def test_categorical_colour_bar_has_one_band_per_cycle(loaded_library, scheme, cycles):
+    """The bar must not stay viridis when the lines are Safe or Muted."""
+    fig = json.loads(
+        plotting.cycles_figure(
+            loaded_library.selected(),
+            CyclesPlotSpec(
+                cycles=cycles, layout="per_cell", curve_kind="dqdv",
+                direction="both", color_scheme=scheme,
+            ),
+        )
+    )
+    (bar,) = [t["marker"] for t in fig["data"] if t.get("marker", {}).get("showscale")]
+    stops = bar["colorscale"]
+    n = len(cycles)
+    assert (bar["cmin"], bar["cmax"]) == (-0.5, n - 0.5)
+    assert [s for s, _ in stops] == pytest.approx([e / n for i in range(n) for e in (i, i + 1)])
+    bands = {c: stops[2 * i][1] for i, c in enumerate(cycles)}
+    assert [c for _, c in stops[::2]] == [c for _, c in stops[1::2]]  # flat bands
+    drawn = {
+        name: t["line"]["color"] for t in fig["data"] if (name := t.get("name"))
+    }
+    assert drawn == {
+        f"{c}, {way}": bands[c] for c in cycles for way in ("charge", "discharge")
+    }
+    ticks = bar["colorbar"]
+    assert len(ticks["tickvals"]) <= 10
+    assert [cycles[i] for i in ticks["tickvals"]] == [int(t) for t in ticks["ticktext"]]
+
+
 def test_gradient_colours_the_film_heatmap(loaded_library):
     def colorscale(scheme: str):
         fig = json.loads(
