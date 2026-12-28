@@ -2637,7 +2637,7 @@ The calls that matter when building on cellpy, with real signatures and
 one line each of what a signature cannot tell you — so you do not have to
 grep `site-packages` to find out that `family.summary_options(hdr)` exists.
 
-Generated from the installed **cellpy 2.1.3** by
+Generated from the installed **cellpy 2.4.2** by
 [`tools/gen_api_reference.py`](../tools/gen_api_reference.py); do not edit by
 hand. The prose is curated, the signatures are introspected, and
 `tests/test_api_reference.py` fails if this file drifts from the installed
@@ -2651,7 +2651,7 @@ app in one file see [`examples/starter/`](../examples/starter/).
 Getting cells into memory — [guide 1](guides/01-loading-cells.md).
 
 ```python
-cellpy.get(filename=None, instrument=None, instrument_file=None, cellpy_file=None, cycle_mode=None, mass: str | numbers.Number = None, nominal_capacity: str | numbers.Number = None, nom_cap_specifics=None, loading=None, area: str | numbers.Number = None, estimate_area=True, logging_mode=None, custom_log_dir=None, custom_log_config_path=None, auto_pick_cellpy_format=True, auto_summary=True, units=None, step_kwargs=None, summary_kwargs=None, selector=None, testing=False, refuse_copying=False, initialize=False, debug=False, **kwargs)
+cellpy.get(filename=None, instrument=None, instrument_file=None, cellpy_file=None, cycle_mode=None, mass: str | numbers.Number = None, nominal_capacity: str | numbers.Number = None, nom_cap_specifics=None, loading=None, area: str | numbers.Number = None, estimate_area=True, logging_mode=None, custom_log_dir=None, custom_log_config_path=None, auto_pick_cellpy_format=True, auto_summary=True, units=None, step_kwargs=None, summary_kwargs=None, selector=None, testing=False, refuse_copying=False, initialize=False, debug=False, source=None, key=None, kind='cell_name', project=None, source_extra=None, strict=None, cycle_opening=None, chunk_rows: int | None = None, cell_name: str | None = None, **kwargs)
 ```
 The one entry point. Only `filename` is required; `mass` / `area` / `nominal_capacity` accept unit strings such as `"0.47 mg"`.
 
@@ -2710,7 +2710,7 @@ CellpyCell.get_cycle_numbers(steptable=None, rate=None, rate_on=None, rate_std=N
 The cycle numbers present, optionally filtered by rate.
 
 ```python
-CellpyCell.get_cap(cycle=None, cycles=None, method='back-and-forth', insert_nan=None, shift=0.0, categorical_column=False, label_cycle_number=False, split=False, interpolated=False, dx=0.1, number_of_points=None, ignore_errors=True, inter_cycle_shift=True, interpolate_along_cap=False, capacity_then_voltage=False, mode='gravimetric', mass=None, area=None, volume=None, cycle_mode=None, usteps=None, dynamic=False, **kwargs)
+CellpyCell.get_cap(cycle=None, cycles=None, method='back-and-forth', insert_nan=None, shift=0.0, categorical_column=False, label_cycle_number=False, split=False, interpolated=False, dx=0.1, number_of_points=None, ignore_errors=True, inter_cycle_shift=True, interpolate_along_cap=False, capacity_then_voltage=False, mode='gravimetric', mass=None, area=None, volume=None, cycle_mode=None, usteps=None, dynamic=False, rpt=None, **kwargs)
 ```
 Capacity/voltage curve for one cycle or several, as **pandas**.
 
@@ -2754,12 +2754,12 @@ cellpy.collect.collect_cycles(batch: 'Any', options: 'CurveOptions | None' = Non
 Voltage/capacity curves for chosen cycles, isolated per cell.
 
 ```python
-cellpy.collect.collect_ica(batch: 'Any', options: 'IcaOptions | None' = None, **overrides) -> 'Collection'
+cellpy.collect.collect_ica(batch: 'Any', options: 'Any' = None, **overrides) -> 'Collection'
 ```
 dQ/dV. Keeps both half-cycles in a `direction` column.
 
 ```python
-cellpy.collect.collect_dva(batch: 'Any', options: 'IcaOptions | None' = None, **overrides) -> 'Collection'
+cellpy.collect.collect_dva(batch: 'Any', options: 'Any' = None, **overrides) -> 'Collection'
 ```
 dV/dQ. Same shape as `collect_ica` (2.1.2a4).
 

@@ -323,6 +323,28 @@ def _smoke_test_module():
     return module
 
 
+def test_smoke_test_keeps_reading_the_app_output(monkeypatch):
+    """An unread pipe fills up and blocks the app, which looks like a hang."""
+    smoke = _smoke_test_module()
+    chatty = (
+        "print('http://127.0.0.1:1/?token=t', flush=True)\n"
+        "for _ in range(5000): print('x' * 100)"
+    )
+    popen = smoke.subprocess.Popen
+    monkeypatch.setattr(
+        smoke.subprocess,
+        "Popen",
+        lambda _args, **kwargs: popen([sys.executable, "-c", chatty], **kwargs),
+    )
+
+    app = smoke.LaunchedApp(Path("app"))
+    try:
+        app.wait_for_url()
+        assert app.proc.wait(timeout=30) == 0
+    finally:
+        app.close()
+
+
 @pytest.mark.parametrize(
     ("error", "should_skip"),
     [

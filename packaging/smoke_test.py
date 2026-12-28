@@ -25,6 +25,7 @@ import json
 import re
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -164,10 +165,20 @@ class LaunchedApp(Client):
             if m:
                 self.base = f"http://127.0.0.1:{m.group(1)}"
                 self.token = m.group(2)
+                threading.Thread(target=self._drain, daemon=True).start()
                 return
         raise RuntimeError(
             "timed out waiting for the app to serve:\n" + "".join(self.log[-40:])
         )
+
+    def _drain(self) -> None:
+        """Keep reading the app's output.
+
+        Nobody else does, and a full pipe blocks the app on its next log line.
+        Windows pipes hold only a few KB, so there it looks like a hung app.
+        """
+        for line in self.proc.stdout:
+            self.log.append(line)
 
     def close(self) -> None:
         self.proc.terminate()
