@@ -16,7 +16,8 @@
 # container.yml trigger on, or a continuous build would publish to PyPI and
 # GHCR. tests/test_packaging.py pins this.
 #
-# PRs that touch the packaging recipe or these workflows build (and smoke-test)
+# PRs that touch the packaging recipe, the lock file (it decides which cellpy
+# the installer carries) or these workflows build (and smoke-test)
 # but never publish — the same build-on-PR, publish-on-push shape as
 # container.yml, so a broken recipe is caught when it is changed.
 name: Continuous build
@@ -35,6 +36,8 @@ on:
   pull_request:
     paths:
       - "packaging/**"
+      - "pyproject.toml"
+      - "uv.lock"
       - ".github/workflows/continuous.yml"
       - ".github/workflows/windows-installer.yml"
   workflow_dispatch:
