@@ -1040,8 +1040,8 @@ returns a `Collection`:
 |---|---|
 | `collect_summaries(batch, columns=…)` | per-cycle summary values — capacity, CE, IR, voltages |
 | `collect_cycles(batch, options=CurveOptions(…))` | voltage/capacity curves for chosen cycles |
-| `collect_ica(batch, options=IcaOptions(…))` | dQ/dV |
-| `collect_dva(batch, options=IcaOptions(…))` | dV/dQ |
+| `collect_ica(batch, cycles=…)` | dQ/dV |
+| `collect_dva(batch, cycles=…)` | dV/dQ |
 
 ```python
 summary = collect_summaries(
@@ -1075,17 +1075,16 @@ print(curves.data.columns, "·", curves.data.height, "points")
 ```
 
 `CurveOptions` also carries `mode` (charge / discharge) and `method`, so you do
-not have to slice the frame afterwards. `IcaOptions` carries `voltage_resolution`
-and `capacity_resolution` instead.
+not have to slice the frame afterwards. `collect_ica` and `collect_dva` take
+`cycles`, `voltage_resolution` and `capacity_resolution` directly.
 
 **The differential collectors use a different column vocabulary.** Worth printing
 once rather than assuming:
 
 ```python
 from cellpy.collect import collect_ica
-from cellpy.collect.options import IcaOptions
 
-ica = collect_ica(batch, options=IcaOptions(cycles=(1, 5)))
+ica = collect_ica(batch, cycles=(1, 5))
 print(ica.data.columns)
 ```
 
@@ -1562,9 +1561,8 @@ default**, and the knob that changes it is not where you would look for it:
 
 ```python
 from cellpy.collect import collect_ica
-from cellpy.collect.options import IcaOptions
 
-ica = collect_ica(batch, options=IcaOptions(cycles=(1, 5, 10)))
+ica = collect_ica(batch, cycles=(1, 5, 10))
 print("collected:", dict(ica.data.group_by("direction").len().sort("direction").iter_rows()))
 
 def points(**kwargs):
@@ -1591,9 +1589,9 @@ otherwise, and that holds for the line renderer as much as the film. So a chart
 of "the dQ/dV collection" is showing 38% of the rows you collected, and nothing
 on the figure says so.
 
-The reason this is easy to miss is that **`direction` is not on `IcaOptions`** —
-it is an argument to `plot()`. Reading the options dataclass to find out how to
-control direction turns up nothing, which reads like "there is no control"
+The reason this is easy to miss is that **`direction` is not an option of
+`collect_ica`**, it is an argument to `plot()`. Reading the collect options to find
+out how to control direction turns up nothing, which reads like "there is no control"
 rather than "look one layer up". Pass `direction="both"` when you mean both.
 
 One more knob, findable only by reading the source: `histscale` (`"abs"`,
@@ -1634,7 +1632,7 @@ way — this was caught in a browser.
 has no direct expression for it — two things stand in the way, and both are
 collect-side facts rather than bugs:
 
-- **One cycle list per batch.** `CurveOptions(cycles=…)` / `IcaOptions(cycles=…)`
+- **One cycle list per batch.** `CurveOptions(cycles=…)` / `collect_ica(cycles=…)`
   apply to every cell in the batch. Collect the **union** and narrow afterwards.
 - **Both layouts facet.** `layout="per_cell"` and `layout="per_cycle"` each put
   one cell or one cycle per panel; there is no `overlay`. And the colours follow
@@ -1832,12 +1830,12 @@ happily give them the wrong numbers. Route on the *curve kind*:
 
 ```python
 from cellpy.collect import collect_cycles, collect_dva, collect_ica
-from cellpy.collect.options import CurveOptions, IcaOptions
+from cellpy.collect.options import CurveOptions
 
 COLLECTORS = {
     "voltage": lambda b, cycles: collect_cycles(b, options=CurveOptions(cycles=cycles)),
-    "dqdv": lambda b, cycles: collect_ica(b, options=IcaOptions(cycles=cycles)),
-    "dvdq": lambda b, cycles: collect_dva(b, options=IcaOptions(cycles=cycles)),
+    "dqdv": lambda b, cycles: collect_ica(b, cycles=cycles),
+    "dvdq": lambda b, cycles: collect_dva(b, cycles=cycles),
 }
 
 for kind, collect in COLLECTORS.items():
@@ -2489,7 +2487,7 @@ which is the same document kept live for one specific app. Written against
 | group averaging with mean ± std | `group_it=True`, then `plot(spread=True)` |
 | a "was this averaged?" flag | `Collection.is_grouped` |
 | voltage-curve extraction per cycle | `collect_cycles` + `CurveOptions(cycles=…, mode=…, method=…)` |
-| dQ/dV and dV/dQ, across cells | `collect_ica` / `collect_dva` + `IcaOptions` |
+| dQ/dV and dV/dQ, across cells | `collect_ica` / `collect_dva` with `cycles=…` |
 | a table of which plot needs which options | `family.summary_options(hdr)` |
 | a hard-coded plot menu | `registry.families(entry_point="summary_plot")` |
 | figure theming, panel heights, facet labels | `plot(layout_updates=…, height_per_panel=…)` |
@@ -2783,9 +2781,9 @@ cellpy.collect.options.CurveOptions(cycles, rate, rate_on, rate_std, inverse, mo
 For `collect_cycles` — `cycles`, plus `mode` and `method` so you need not slice afterwards.
 
 ```python
-cellpy.collect.options.IcaOptions(cycles, voltage_resolution, capacity_resolution, transforms)
+cellpy.ica.IcaOptions(voltage_resolution, capacity_resolution, max_points, interpolation_method, pre_smoothing, diff_smoothing, post_smoothing, savgol_window_divisor, savgol_order, voltage_fwhm, capacity_fwhm, gaussian, normalize, normalizing_factor, normalizing_roof, increment_method)
 ```
-For `collect_ica` / `collect_dva` — `cycles` and the resolutions.
+The dQ/dV and dV/dQ recipe for `collect_ica` / `collect_dva`: resolutions, smoothing, normalization. Give `cycles` to the collector itself.
 
 ## The Collection
 

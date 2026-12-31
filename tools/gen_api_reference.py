@@ -77,7 +77,7 @@ SECTIONS: list[tuple[str, str, list[tuple[str, str]]]] = [
         [
             ("cellpy.collect.options.SummaryOptions", "For `collect_summaries`. Usually obtained from `family.summary_options(hdr)` rather than built by hand."),
             ("cellpy.collect.options.CurveOptions", "For `collect_cycles` — `cycles`, plus `mode` and `method` so you need not slice afterwards."),
-            ("cellpy.collect.options.IcaOptions", "For `collect_ica` / `collect_dva` — `cycles` and the resolutions."),
+            ("cellpy.ica.IcaOptions", "The dQ/dV and dV/dQ recipe for `collect_ica` / `collect_dva`: resolutions, smoothing, normalization. Give `cycles` to the collector itself."),
         ],
     ),
     (

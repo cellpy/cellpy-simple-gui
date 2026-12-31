@@ -278,9 +278,8 @@ default**, and the knob that changes it is not where you would look for it:
 
 ```python
 from cellpy.collect import collect_ica
-from cellpy.collect.options import IcaOptions
 
-ica = collect_ica(batch, options=IcaOptions(cycles=(1, 5, 10)))
+ica = collect_ica(batch, cycles=(1, 5, 10))
 print("collected:", dict(ica.data.group_by("direction").len().sort("direction").iter_rows()))
 
 def points(**kwargs):
@@ -307,9 +306,9 @@ otherwise, and that holds for the line renderer as much as the film. So a chart
 of "the dQ/dV collection" is showing 38% of the rows you collected, and nothing
 on the figure says so.
 
-The reason this is easy to miss is that **`direction` is not on `IcaOptions`** —
-it is an argument to `plot()`. Reading the options dataclass to find out how to
-control direction turns up nothing, which reads like "there is no control"
+The reason this is easy to miss is that **`direction` is not an option of
+`collect_ica`**, it is an argument to `plot()`. Reading the collect options to find
+out how to control direction turns up nothing, which reads like "there is no control"
 rather than "look one layer up". Pass `direction="both"` when you mean both.
 
 One more knob, findable only by reading the source: `histscale` (`"abs"`,
@@ -350,7 +349,7 @@ way — this was caught in a browser.
 has no direct expression for it — two things stand in the way, and both are
 collect-side facts rather than bugs:
 
-- **One cycle list per batch.** `CurveOptions(cycles=…)` / `IcaOptions(cycles=…)`
+- **One cycle list per batch.** `CurveOptions(cycles=…)` / `collect_ica(cycles=…)`
   apply to every cell in the batch. Collect the **union** and narrow afterwards.
 - **Both layouts facet.** `layout="per_cell"` and `layout="per_cycle"` each put
   one cell or one cycle per panel; there is no `overlay`. And the colours follow

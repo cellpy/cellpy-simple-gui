@@ -41,8 +41,8 @@ mistake available.
 |---|---|---|
 | capacity / CE / IR / voltages vs cycle | `collect_summaries(batch, columns=…)` | `SummaryOptions` |
 | voltage curves for chosen cycles | `collect_cycles(batch, options=…)` | `CurveOptions(cycles=…, mode=…, method=…)` |
-| dQ/dV | `collect_ica(batch, options=…)` | `IcaOptions(cycles=…, voltage_resolution=…)` |
-| dV/dQ | `collect_dva(batch, options=…)` | `IcaOptions(...)` |
+| dQ/dV | `collect_ica(batch, cycles=…)` | `voltage_resolution=…`, or a recipe as `options=cellpy.ica.IcaOptions(…)` |
+| dV/dQ | `collect_dva(batch, cycles=…)` | the same |
 
 All four return a `Collection`: `.data` (polars), `.plot()` (plotly Figure),
 `.save()`, `.to_image()`, `.to_wide()`, `.is_grouped`.
@@ -67,8 +67,8 @@ is not a test.
 **dQ/dV plots show one half-cycle by default.** `collect_ica` keeps both
 directions; the plotters draw `charge` unless told otherwise — lines and film
 alike — so the chart shows a fraction of the rows you collected and says
-nothing. `direction` is an argument to `plot()`, **not a field on `IcaOptions`**,
-which is why looking at the options dataclass suggests there is no control:
+nothing. `direction` is an argument to `plot()`, **not an option of
+`collect_ica`**, which is why looking at the collect options suggests there is no control:
 
 ```python
 collection.plot(kind="film", layout="per_cell", direction="both")
