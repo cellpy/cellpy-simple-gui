@@ -82,12 +82,12 @@ happily give them the wrong numbers. Route on the *curve kind*:
 
 ```python
 from cellpy.collect import collect_cycles, collect_dva, collect_ica
-from cellpy.collect.options import CurveOptions, IcaOptions
+from cellpy.collect.options import CurveOptions
 
 COLLECTORS = {
     "voltage": lambda b, cycles: collect_cycles(b, options=CurveOptions(cycles=cycles)),
-    "dqdv": lambda b, cycles: collect_ica(b, options=IcaOptions(cycles=cycles)),
-    "dvdq": lambda b, cycles: collect_dva(b, options=IcaOptions(cycles=cycles)),
+    "dqdv": lambda b, cycles: collect_ica(b, cycles=cycles),
+    "dvdq": lambda b, cycles: collect_dva(b, cycles=cycles),
 }
 
 for kind, collect in COLLECTORS.items():

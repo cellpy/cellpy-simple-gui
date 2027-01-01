@@ -20,7 +20,7 @@ which is the same document kept live for one specific app. Written against
 | group averaging with mean ± std | `group_it=True`, then `plot(spread=True)` |
 | a "was this averaged?" flag | `Collection.is_grouped` |
 | voltage-curve extraction per cycle | `collect_cycles` + `CurveOptions(cycles=…, mode=…, method=…)` |
-| dQ/dV and dV/dQ, across cells | `collect_ica` / `collect_dva` + `IcaOptions` |
+| dQ/dV and dV/dQ, across cells | `collect_ica` / `collect_dva` with `cycles=…` |
 | a table of which plot needs which options | `family.summary_options(hdr)` |
 | a hard-coded plot menu | `registry.families(entry_point="summary_plot")` |
 | figure theming, panel heights, facet labels | `plot(layout_updates=…, height_per_panel=…)` |

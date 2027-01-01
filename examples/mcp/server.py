@@ -1,7 +1,7 @@
 # /// script
 # requires-python = ">=3.13"
 # dependencies = [
-#     "cellpy>=2.1.3",
+#     "cellpy[arbin,cli,remote]>=2.1.3",
 #     "mcp>=2.0",
 #     "plotly>=5.22",
 # ]
@@ -324,7 +324,7 @@ def collect(
         collect_summaries,
         from_cells,
     )
-    from cellpy.collect.options import CurveOptions, IcaOptions
+    from cellpy.collect.options import CurveOptions
     from cellpy.plotting import registry
 
     # Check the argument before the state: telling an agent "no cells loaded"
@@ -365,7 +365,7 @@ def collect(
         collection = collect_cycles(batch, options=CurveOptions(cycles=tuple(cycles or ())))
     elif kind in ("ica", "dva"):
         collector = collect_ica if kind == "ica" else collect_dva
-        collection = collector(batch, options=IcaOptions(cycles=tuple(cycles or ())))
+        collection = collector(batch, cycles=tuple(cycles or ()))
     else:  # unreachable: kind was validated above
         raise Refused(f"Unknown kind {kind!r}.")
 

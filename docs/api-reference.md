@@ -150,9 +150,9 @@ cellpy.collect.options.CurveOptions(cycles, rate, rate_on, rate_std, inverse, mo
 For `collect_cycles` — `cycles`, plus `mode` and `method` so you need not slice afterwards.
 
 ```python
-cellpy.collect.options.IcaOptions(cycles, voltage_resolution, capacity_resolution, transforms)
+cellpy.ica.IcaOptions(voltage_resolution, capacity_resolution, max_points, interpolation_method, pre_smoothing, diff_smoothing, post_smoothing, savgol_window_divisor, savgol_order, voltage_fwhm, capacity_fwhm, gaussian, normalize, normalizing_factor, normalizing_roof, increment_method)
 ```
-For `collect_ica` / `collect_dva` — `cycles` and the resolutions.
+The dQ/dV and dV/dQ recipe for `collect_ica` / `collect_dva`: resolutions, smoothing, normalization. Give `cycles` to the collector itself.
 
 ## The Collection
 

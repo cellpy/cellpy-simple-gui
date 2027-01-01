@@ -47,8 +47,8 @@ returns a `Collection`:
 |---|---|
 | `collect_summaries(batch, columns=…)` | per-cycle summary values — capacity, CE, IR, voltages |
 | `collect_cycles(batch, options=CurveOptions(…))` | voltage/capacity curves for chosen cycles |
-| `collect_ica(batch, options=IcaOptions(…))` | dQ/dV |
-| `collect_dva(batch, options=IcaOptions(…))` | dV/dQ |
+| `collect_ica(batch, cycles=…)` | dQ/dV |
+| `collect_dva(batch, cycles=…)` | dV/dQ |
 
 ```python
 summary = collect_summaries(
@@ -82,17 +82,16 @@ print(curves.data.columns, "·", curves.data.height, "points")
 ```
 
 `CurveOptions` also carries `mode` (charge / discharge) and `method`, so you do
-not have to slice the frame afterwards. `IcaOptions` carries `voltage_resolution`
-and `capacity_resolution` instead.
+not have to slice the frame afterwards. `collect_ica` and `collect_dva` take
+`cycles`, `voltage_resolution` and `capacity_resolution` directly.
 
 **The differential collectors use a different column vocabulary.** Worth printing
 once rather than assuming:
 
 ```python
 from cellpy.collect import collect_ica
-from cellpy.collect.options import IcaOptions
 
-ica = collect_ica(batch, options=IcaOptions(cycles=(1, 5)))
+ica = collect_ica(batch, cycles=(1, 5))
 print(ica.data.columns)
 ```
 
