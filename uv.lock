@@ -192,7 +192,7 @@ wheels = [
 
 [[package]]
 name = "cellpy"
-version = "2.4.2"
+version = "2.4.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cellpycore" },
@@ -225,9 +225,9 @@ dependencies = [
     { name = "xlrd" },
     { name = "xmltodict" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8c/98/a7cd6c5d27c7f6e875ba2c30a513229550f1ab7856e94f762315091784bb/cellpy-2.4.2.tar.gz", hash = "sha256:b3bd65ee3d8652b15ef92404ed06c6b5d911b3dc20e8090584a721a6ea843d5f", size = 2602425, upload-time = "2026-12-27T15:13:13.258Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f8/c2/dc3cfba20d2a0e1707e963ffe5ff08c76be98cdd6bc50557393f33985ec0/cellpy-2.4.6.tar.gz", hash = "sha256:e1c5326f29356f45d05bbc916e50ae50a3e5120ae5fc98f89af48d31abb26686", size = 2607981, upload-time = "2026-12-30T19:41:19.304Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/27/e8/cfe4a205d73f7c0ab3e5da2dac371b689783827a21960ad73ce69a2c66e8/cellpy-2.4.2-py3-none-any.whl", hash = "sha256:4bb9a26a4551c99c6f1b75e3ff41dbf3a826fc3ffb221ffc29b7ac535d6b03d0", size = 825220, upload-time = "2026-12-27T15:13:10.99Z" },
+    { url = "https://files.pythonhosted.org/packages/c7/fd/2e8e1c559b24fdf3451920da1dc7426cb60cc4eb5e8d724dff802e71f8b2/cellpy-2.4.6-py3-none-any.whl", hash = "sha256:977550ad93340d936cd47149fd77d34e7949557f62136eca9144c6f4594dfbeb", size = 829807, upload-time = "2026-12-30T19:41:17.485Z" },
 ]
 
 [package.optional-dependencies]
