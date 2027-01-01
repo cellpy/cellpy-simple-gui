@@ -1,7 +1,7 @@
 # /// script
 # requires-python = ">=3.13"
 # dependencies = [
-#     "cellpy[cli]>=2.1.3",
+#     "cellpy[arbin,cli,remote]>=2.1.3",
 #     "mcp>=2.0",
 #     "plotly>=5.22",
 # ]
