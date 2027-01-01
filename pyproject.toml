@@ -31,7 +31,8 @@ classifiers = [
 ]
 
 dependencies = [
-    "cellpy>=2.1.5.post7",
+    # Arbin .res on Windows and ssh:// paths: extras of their own from cellpy 2.5.
+    "cellpy[arbin,remote]>=2.1.5.post7",
     "tables",                 # read legacy .h5 cellpy files
     "fastapi>=0.115",
     "uvicorn[standard]>=0.30",

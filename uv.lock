@@ -230,6 +230,16 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/27/e8/cfe4a205d73f7c0ab3e5da2dac371b689783827a21960ad73ce69a2c66e8/cellpy-2.4.2-py3-none-any.whl", hash = "sha256:4bb9a26a4551c99c6f1b75e3ff41dbf3a826fc3ffb221ffc29b7ac535d6b03d0", size = 825220, upload-time = "2026-12-27T15:13:10.99Z" },
 ]
 
+[package.optional-dependencies]
+arbin = [
+    { name = "pyodbc" },
+    { name = "sqlalchemy" },
+    { name = "sqlalchemy-access", marker = "sys_platform == 'win32'" },
+]
+remote = [
+    { name = "paramiko" },
+]
+
 [[package]]
 name = "cellpy-figure"
 version = "0.1.0"
@@ -247,7 +257,7 @@ wheels = [
 name = "cellpy-simple-gui"
 source = { editable = "." }
 dependencies = [
-    { name = "cellpy" },
+    { name = "cellpy", extra = ["arbin", "remote"] },
     { name = "fastapi" },
     { name = "jinja2" },
     { name = "loguru" },
@@ -292,7 +302,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "cellpy", specifier = ">=2.1.5.post7" },
+    { name = "cellpy", extras = ["arbin", "remote"], specifier = ">=2.1.5.post7" },
     { name = "cellpy-figure", marker = "extra == 'dev'", specifier = "==0.1.0" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27" },
